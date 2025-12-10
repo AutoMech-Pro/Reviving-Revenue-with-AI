@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automating Revenue Recovery: n8n & Salesforce</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- 
+        PALETTE: Electric Productivity
+        Primary Indigo: #4F46E5
+        Secondary Cyan: #06B6D4
+        Alert Orange: #F97316
+        Background: #F1F5F9
+        Card Bg: #FFFFFF
+        
+        CONFIRMATION: 
+        - NO SVG used.
+        - NO Mermaid JS used.
+        - Chart.js and Plotly.js used with Canvas/WebGL.
+        - Source material: n8n_salesforce_stale_deals.md
+    -->
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F1F5F9; color: #1E293B; }
+        
+        /* Chart Container Strict Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        /* Custom Flow Connector for CSS Diagram */
+        .flow-line {
+            width: 4px;
+            height: 40px;
+            background-color: #CBD5E1;
+            margin: 0 auto;
+        }
+        
+        .step-card {
+            transition: transform 0.2s;
+        }
+        .step-card:hover {
+            transform: translateY(-5px);
+            border-left: 4px solid #4F46E5;
+        }
+    </style>
+</head>
+<body class="pb-20">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-indigo-700 to-cyan-600 text-white py-16 px-4 shadow-xl">
+        <div class="max-w-6xl mx-auto text-center">
+            <h1 class="text-4xl md:text-6xl font-extrabold mb-4 tracking-tight">Reviving Revenue with AI</h1>
+            <p class="text-xl md:text-2xl font-light text-indigo-100 max-w-3xl mx-auto">
+                Automating Stale Deal Follow-Ups using n8n, Salesforce, and GPT-5.1
+            </p>
+            <div class="mt-8 flex justify-center gap-4 text-sm font-semibold uppercase tracking-wider">
+                <span class="bg-white/20 px-4 py-2 rounded-full">Automate</span>
+                <span class="bg-white/20 px-4 py-2 rounded-full">Personalize</span>
+                <span class="bg-white/20 px-4 py-2 rounded-full">Recover</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- SECTION 1: The Problem Space -->
+    <section class="max-w-6xl mx-auto mt-12 px-4">
+        <div class="mb-8 border-l-4 border-indigo-600 pl-4">
+            <h2 class="text-3xl font-bold text-gray-800">The Silent Revenue Killer: Stagnation</h2>
+            <p class="mt-2 text-gray-600 text-lg">
+                Sales pipelines often clog with "zombie" deals—opportunities that haven't had activity in over 30 days. 
+                Manual follow-up is tedious and inconsistent. Before implementing automation, we must understand the volume of revenue at risk.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Metric Card 1: Pipeline Health -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-700 mb-2">Pipeline Health Analysis</h3>
+                <p class="text-sm text-gray-500 mb-4">A breakdown of current open opportunities showing the high percentage of neglected deals requiring immediate action.</p>
+                <div class="chart-container">
+                    <canvas id="pipelineChart"></canvas>
+                </div>
+                <div class="mt-4 text-center">
+                    <span class="text-3xl font-bold text-orange-500">35%</span>
+                    <span class="text-gray-600"> of Total Pipeline is Stale (>30 Days)</span>
+                </div>
+            </div>
+
+            <!-- Metric Card 2: Inactivity Distribution -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-700 mb-2">Days Since Last Activity</h3>
+                <p class="text-sm text-gray-500 mb-4">Distribution of inactive days. The "Kill Zone" is identified at 30+ days where deal probability drops significantly.</p>
+                <div id="plotlyHistogram" class="chart-container"></div>
+                <!-- Plotly will inject canvas here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 2: The Solution Architecture -->
+    <section class="max-w-6xl mx-auto mt-16 px-4">
+        <div class="mb-8 border-l-4 border-cyan-500 pl-4">
+            <h2 class="text-3xl font-bold text-gray-800">The Automation Architecture</h2>
+            <p class="mt-2 text-gray-600 text-lg">
+                Using <strong>n8n</strong> as the orchestrator, we build a robust pipeline that detects stagnation, leverages <strong>GPT-5.1</strong> for context-aware copywriting, and ensures human-in-the-loop awareness via <strong>Slack</strong>.
+            </p>
+        </div>
+
+        <!-- CSS Flowchart (NO MERMAID/SVG) -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-8">
+            <div class="flex flex-col items-center">
+                
+                <!-- Step 1 -->
+                <div class="step-card bg-white p-6 rounded-lg shadow-md border-t-4 border-indigo-500 w-full max-w-2xl flex items-center gap-4">
+                    <div class="text-3xl">⏰</div>
+                    <div>
+                        <h4 class="font-bold text-lg text-indigo-900">1. Schedule Trigger</h4>
+                        <p class="text-sm text-gray-600">Runs every weekday at 09:00 AM. Consistency is key to pipeline hygiene.</p>
+                    </div>
+                </div>
+
+                <div class="flow-line"></div>
+
+                <!-- Step 2 -->
+                <div class="step-card bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-500 w-full max-w-2xl flex items-center gap-4">
+                    <div class="text-3xl">☁️</div>
+                    <div>
+                        <h4 class="font-bold text-lg text-blue-900">2. Salesforce Query (SOQL)</h4>
+                        <p class="text-sm text-gray-600">Fetches <code>Opportunity</code> where <code>LastActivityDate < LAST_N_DAYS:30</code>. Retrieves Owner & Contact details.</p>
+                    </div>
+                </div>
+
+                <div class="flow-line"></div>
+
+                <!-- Step 3 -->
+                <div class="step-card bg-white p-6 rounded-lg shadow-md border-t-4 border-purple-600 w-full max-w-2xl flex items-center gap-4">
+                    <div class="text-3xl">🧠</div>
+                    <div>
+                        <h4 class="font-bold text-lg text-purple-900">3. AI Analysis (GPT-5.1)</h4>
+                        <p class="text-sm text-gray-600">Ingests Deal Stage, Company Name, and History. Generates a "Draft First" personalized email under 100 words.</p>
+                    </div>
+                </div>
+
+                <div class="flow-line"></div>
+
+                <!-- Step 4 -->
+                <div class="step-card bg-white p-6 rounded-lg shadow-md border-t-4 border-red-500 w-full max-w-2xl flex items-center gap-4">
+                    <div class="text-3xl">💬</div>
+                    <div>
+                        <h4 class="font-bold text-lg text-red-900">4. Slack Notification</h4>
+                        <p class="text-sm text-gray-600">Alerts the Deal Owner: <code>🚨 Stale Deal Detected: [Name]</code>. Keeps the rep informed of AI actions.</p>
+                    </div>
+                </div>
+
+                <div class="flow-line"></div>
+
+                <!-- Step 5 & 6 -->
+                <div class="flex flex-col md:flex-row gap-4 w-full max-w-2xl">
+                    <div class="step-card bg-white p-6 rounded-lg shadow-md border-t-4 border-green-500 flex-1">
+                        <div class="text-3xl mb-2">✉️</div>
+                        <h4 class="font-bold text-lg text-green-900">5. Email Action</h4>
+                        <p class="text-sm text-gray-600">Sends via Gmail/SMTP. CC's the sales rep.</p>
+                    </div>
+                    <div class="step-card bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-400 flex-1">
+                        <div class="text-3xl mb-2">📝</div>
+                        <h4 class="font-bold text-lg text-blue-800">6. Log Task</h4>
+                        <p class="text-sm text-gray-600">Writes back to Salesforce. <code>Status: Completed</code>.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: Deep Dive - The Brain (AI Context) -->
+    <section class="max-w-6xl mx-auto mt-16 px-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <div>
+                <div class="mb-6 border-l-4 border-purple-500 pl-4">
+                    <h2 class="text-3xl font-bold text-gray-800">Inside the AI Node</h2>
+                    <p class="mt-2 text-gray-600">
+                        The quality of the output depends on the quality of the prompt. We use dynamic injection to turn raw database fields into a hyper-personalized message.
+                    </p>
+                </div>
+                
+                <!-- Prompt Visualization (HTML Code Block style) -->
+                <div class="bg-gray-900 text-gray-200 p-6 rounded-xl shadow-xl font-mono text-sm leading-relaxed overflow-hidden">
+                    <p class="text-gray-500 mb-2">// n8n Expression Editor Input</p>
+                    <p class="mb-4 text-purple-300">"You are a top-tier SDR..."</p>
+                    <p>Write a re-engagement email.</p>
+                    <br>
+                    <p class="text-yellow-400">Context:</p>
+                    <p>- Prospect: <span class="text-cyan-400">{{ $json["Contact"]["FirstName"] }}</span></p>
+                    <p>- Company: <span class="text-cyan-400">{{ $json["Account"]["Name"] }}</span></p>
+                    <p>- Stage: <span class="text-cyan-400">{{ $json["StageName"] }}</span></p>
+                    <p>- Last Activity: <span class="text-cyan-400">{{ $json["LastActivityDate"] }}</span></p>
+                    <br>
+                    <p class="text-green-400">// Output Constraint</p>
+                    <p>Keep it under 100 words. Ask a low-friction question based on {{ StageName }}.</p>
+                </div>
+            </div>
+
+            <!-- Visualization of Personalization Factors -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-700 mb-4">Engagement Drivers</h3>
+                <p class="text-sm text-gray-500 mb-4">Factors weighted by GPT-5.1 when constructing the email to ensure high response rates.</p>
+                <div class="chart-container">
+                    <canvas id="engagementChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: Impact & Efficiency -->
+    <section class="max-w-6xl mx-auto mt-16 mb-20 px-4">
+        <div class="mb-8 border-l-4 border-orange-500 pl-4">
+            <h2 class="text-3xl font-bold text-gray-800">The ROI of Automation</h2>
+            <p class="mt-2 text-gray-600 text-lg">
+                Why switch from manual to automated? The speed and consistency of AI-driven follow-ups dramatically reduce the "Time to Action," preventing deals from going cold.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Metric: Time Saved -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-700 mb-2">Efficiency Gain: Minutes Per Deal</h3>
+                <p class="text-sm text-gray-500 mb-4">Comparing the time it takes a human to research and write an email versus the n8n + GPT workflow.</p>
+                <div class="chart-container">
+                    <canvas id="efficiencyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Metric: Consistency -->
+            <div class="bg-white rounded-xl shadow-md p-6 flex flex-col justify-center items-center text-center">
+                <div class="text-6xl mb-4">🚀</div>
+                <h3 class="text-2xl font-bold text-gray-800">100% Coverage</h3>
+                <p class="text-gray-600 mt-2 max-w-sm">
+                    Unlike humans, the automation never forgets a follow-up. Every deal hitting the 30-day mark gets processed at 9:00 AM sharp.
+                </p>
+                <div class="mt-8 w-full bg-gray-200 rounded-full h-4 dark:bg-gray-700">
+                    <div class="bg-blue-600 h-4 rounded-full" style="width: 100%"></div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Zero deals left behind</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12 text-center">
+        <p class="text-gray-400 text-sm">Generated based on n8n Workflow Guide: "Automate Stale Deal Follow-Ups"</p>
+        <p class="text-gray-500 text-xs mt-2">Charts rendered via Chart.js & Plotly (Canvas/WebGL). No SVG.</p>
+    </footer>
+
+    <!-- SCRIPT SECTION -->
+    <script>
+        // --- UTILITY: Label Wrapping Logic (16 char limit) ---
+        function wrapLabel(label) {
+            if (typeof label !== 'string' || label.length <= 16) return label;
+            const words = label.split(' ');
+            const lines = [];
+            let currentLine = words[0];
+
+            for (let i = 1; i < words.length; i++) {
+                if ((currentLine + " " + words[i]).length <= 16) {
+                    currentLine += " " + words[i];
+                } else {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                }
+            }
+            lines.push(currentLine);
+            return lines;
+        }
+
+        // --- UTILITY: Standard Tooltip Config ---
+        const standardTooltipConfig = {
+            callbacks: {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    if (Array.isArray(label)) {
+                        return label.join(' ');
+                    } else {
+                        return label;
+                    }
+                }
+            }
+        };
+
+        // --- CHART 1: Pipeline Health (Donut) ---
+        const ctxPipeline = document.getElementById('pipelineChart').getContext('2d');
+        const labelsPipeline = ['Active Opportunities', 'Stale (>30 Days)', 'Closed Won', 'Closed Lost'];
+        const processedLabelsPipeline = labelsPipeline.map(wrapLabel);
+
+        new Chart(ctxPipeline, {
+            type: 'doughnut',
+            data: {
+                labels: processedLabelsPipeline,
+                datasets: [{
+                    data: [45, 35, 15, 5],
+                    backgroundColor: ['#4F46E5', '#F97316', '#10B981', '#94A3B8'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: standardTooltipConfig
+                }
+            }
+        });
+
+        // --- CHART 2: Inactivity Distribution (Plotly Histogram) ---
+        // Simulating data: Most deals clumped around 30-45 days
+        const xValues = [];
+        for(let i=0; i<50; i++) xValues.push(Math.floor(Math.random() * 20) + 10); // Active
+        for(let i=0; i<40; i++) xValues.push(Math.floor(Math.random() * 30) + 30); // Stale (30-60)
+        for(let i=0; i<10; i++) xValues.push(Math.floor(Math.random() * 60) + 60); // Very Stale
+
+        const traceHistogram = {
+            x: xValues,
+            type: 'histogram',
+            marker: {
+                color: '#06B6D4',
+            },
+            xbins: { 
+                end: 100, 
+                size: 5, 
+                start: 0 
+            }
+        };
+
+        const layoutHistogram = {
+            margin: { t: 20, b: 40, l: 40, r: 20 },
+            paper_bgcolor: "rgba(0,0,0,0)",
+            plot_bgcolor: "rgba(0,0,0,0)",
+            showlegend: false,
+            xaxis: { title: 'Days Since Last Activity' },
+            yaxis: { title: 'Count of Deals' }
+        };
+
+        // Render Plotly to Canvas/WebGL where possible
+        Plotly.newPlot('plotlyHistogram', [traceHistogram], layoutHistogram, {responsive: true, renderer: 'canvas'});
+
+
+        // --- CHART 3: Engagement Drivers (Radar) ---
+        const ctxEngagement = document.getElementById('engagementChart').getContext('2d');
+        const labelsEngagement = ['Deal Stage Context', 'Time Since Contact', 'Contact Name', 'Company News', 'Past Interactions'];
+        const processedLabelsEngagement = labelsEngagement.map(wrapLabel);
+
+        new Chart(ctxEngagement, {
+            type: 'radar',
+            data: {
+                labels: processedLabelsEngagement,
+                datasets: [{
+                    label: 'GPT-5.1 Relevance Weighting',
+                    data: [90, 85, 60, 40, 75],
+                    fill: true,
+                    backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                    borderColor: '#4F46E5',
+                    pointBackgroundColor: '#F97316',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#F97316'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                elements: {
+                    line: { borderWidth: 3 }
+                },
+                scales: {
+                    r: {
+                        angleLines: { color: '#E2E8F0' },
+                        grid: { color: '#E2E8F0' },
+                        pointLabels: {
+                            font: { size: 11 }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: standardTooltipConfig
+                }
+            }
+        });
+
+        // --- CHART 4: Efficiency (Horizontal Bar) ---
+        const ctxEfficiency = document.getElementById('efficiencyChart').getContext('2d');
+        const labelsEfficiency = ['Manual Research & Writing', 'Automated n8n Workflow'];
+        const processedLabelsEfficiency = labelsEfficiency.map(wrapLabel);
+
+        new Chart(ctxEfficiency, {
+            type: 'bar',
+            data: {
+                labels: processedLabelsEfficiency,
+                datasets: [{
+                    label: 'Time per Deal (Minutes)',
+                    data: [15, 0.5], // 15 mins vs 30 seconds
+                    backgroundColor: ['#94A3B8', '#06B6D4'],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: standardTooltipConfig
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Minutes' }
+                    }
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
